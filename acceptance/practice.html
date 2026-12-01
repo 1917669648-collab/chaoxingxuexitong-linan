@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>授权练习 · 本地验收</title>
+<style>
+body { max-width: 54rem; margin: 2rem 0 2rem 2rem; font: 17px/1.6 system-ui; }
+.questionLi, pre { padding: 1rem; margin: 1rem 0; border: 1px solid #bbb; }
+label, .answerBg { display: block; cursor: pointer; }
+.check_answer { background: #d7f5e1; }
+</style>
+</head>
+<body>
+<h1>授权练习 · 本地验收</h1>
+<p>三道自编题。允许 AI 与自动勾选。页面没有交卷功能。</p>
+<div class="questionLi" data-expected="B">
+  <strong>单选题：2 + 2 等于多少？</strong>
+  <label><input type="radio" name="single" value="A"> A. 3</label>
+  <label><input type="radio" name="single" value="B"> B. 4</label>
+  <label><input type="radio" name="single" value="C"> C. 5</label>
+</div>
+<div class="questionLi" data-expected="AC">
+  <strong>多选题：以下哪些数是偶数？</strong>
+  <label><input type="checkbox" value="A"> A. 2</label>
+  <label><input type="checkbox" value="B"> B. 3</label>
+  <label><input type="checkbox" value="C"> C. 4</label>
+</div>
+<div class="questionLi" data-expected="false">
+  <strong>判断题：三角形有四条边。</strong>
+  <div class="answerBg" data-value="true" role="radio" aria-checked="false"><span>正确</span></div>
+  <div class="answerBg" data-value="false" role="radio" aria-checked="false"><span>错误</span></div>
+</div>
+<h2>浏览器实际选中状态</h2>
+<pre id="dom-results"></pre>
+<script>
+const questions = [...document.querySelectorAll('.questionLi')];
+function readState() {
+  return questions.map(question =>
+    [...question.querySelectorAll('input:checked, [aria-checked="true"]')]
+      .map(option => option.value || option.dataset.value).join(''));
+}
+function renderState() {
+  const state = readState();
+  document.querySelector('#dom-results').textContent = questions.map((question, index) =>
+    ['单选', '多选', '判断'][index] + ' | 当前 ' + (state[index] || '空') +
+    ' | 标准 ' + question.dataset.expected).join('\n');
+}
+for (const option of document.querySelectorAll('.answerBg')) {
+  option.addEventListener('click', () => {
+    for (const sibling of option.parentElement.querySelectorAll('.answerBg')) {
+      sibling.setAttribute('aria-checked', String(sibling === option));
+      sibling.firstElementChild.classList.toggle('check_answer', sibling === option);
+    }
+    renderState();
+  });
+}
+document.addEventListener('change', event => {
+  if (event.target.closest('.questionLi')) renderState();
+});
+renderState();
+</script>
+</body>
+</html>
