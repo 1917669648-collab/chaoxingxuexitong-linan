@@ -6,6 +6,7 @@ const { spawnSync } = require('node:child_process');
 const assert = require('node:assert/strict');
 
 const original = process.argv.includes('--original');
+const truncated = process.argv.includes('--truncated');
 const entry = original ? '../chaoxing-exam.user.js' : '../local/chaoxing-exam-local.user.js';
 const source = fs.readFileSync(path.join(__dirname, entry), 'utf8');
 const fixture = fs.readFileSync(path.join(__dirname, 'practice.html'), 'utf8');
@@ -24,13 +25,14 @@ const setup = `
     setTimeout(() => request.onload({
       status: answer === null ? 401 : 200,
       responseText: JSON.stringify(answer === null ? { error: { message: 'fixture 401' }} :
-        { choices: [{ message: { content: answer } }] }),
+        { choices: [{ finish_reason: answer === "TRUNCATED" ? "length" : "stop", message: { content: answer === "TRUNCATED" ? '{"answer":"正确"}' : answer } }] }),
     }), 5);
   };
 `;
 const scenario = `
   const sleepTest = ms => new Promise(resolve => setTimeout(resolve, ms));
   async function run() {
+    document.querySelector('#cx-launcher')?.click();
     const button = document.querySelector('#cx-auto-btn');
     const clickCounts = [0, 0, 0];
     questions.forEach((question, index) => question.addEventListener('click', () => clickCounts[index]++));
@@ -42,7 +44,7 @@ const scenario = `
     const navigation = document.querySelector('button[title="上一题"]');
     navigation.click();
     navigation.click();
-    answers = ['I cannot answer this question.', '{"answer":["A","Z"]}', null];
+    answers = ['I cannot answer this question.', '{"answer":["A","Z"]}', ${truncated ? "'TRUNCATED'" : "null"}];
     button.click();
     await sleepTest(2600);
     const result = { first, firstClicks, requestCount, requests, afterErrors: readState(),
